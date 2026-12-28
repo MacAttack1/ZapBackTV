@@ -111,6 +111,9 @@ repository secrets (`LUMEN_KEYSTORE_B64`, `LUMEN_KEYSTORE_PASSWORD`) and pushes 
 
    It updates `version.properties`, commits, tags `v2.1.1` and pushes. GitHub Actions builds the
    signed APK and publishes the release (about 5 minutes; watch the **Actions** tab).
+
+   Or skip the script: any push to `main` that raises `versionName` in `version.properties`
+   publishes that version automatically. Pushes that don't change the version publish nothing.
    Add `-Local` to build on your PC and upload the release yourself instead.
 
 3. Installed copies offer the update the next time they open (they check a few times a day at most),

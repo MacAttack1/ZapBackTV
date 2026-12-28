@@ -1,12 +1,22 @@
 name: Release
 
-# Pushing a tag like v2.1.0 builds a signed APK and publishes a GitHub Release with it.
+# Publishes a signed APK as a GitHub Release whenever there's a version that hasn't been released yet:
+#  - a push to main where version.properties has a new versionName (the automatic way), or
+#  - a pushed tag like v2.1.0 (what scripts/release.ps1 does), or
+#  - "Run workflow" on the Actions tab.
+# A version that's already released is skipped, so ordinary pushes to main publish nothing.
 # The release notes come from that version's section in CHANGELOG.md, and they're what
 # the app shows in its update dialog.
 on:
   push:
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
+
+# One release at a time; a second push for the same version waits instead of racing.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -25,14 +35,24 @@ jobs:
       - name: Read version
         run: echo "VERSION=$(grep '^versionName=' version.properties | cut -d= -f2 | tr -d '[:space:]')" >> "$GITHUB_ENV"
 
+      - name: Skip if this version is already released
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$VERSION is already released; nothing to do."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+
       - name: Tag must match version.properties
-        if: startsWith(github.ref, 'refs/tags/')
+        if: env.SKIP != '1' && startsWith(github.ref, 'refs/tags/')
         run: |
           if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME doesn't match versionName=$VERSION in version.properties"; exit 1
           fi
 
       - name: Restore signing key
+        if: env.SKIP != '1'
         env:
           KEYSTORE_B64: ${{ secrets.LUMEN_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.LUMEN_KEYSTORE_PASSWORD }}
@@ -45,17 +65,21 @@ jobs:
           printf 'storeFile=lumen-tv.jks\nstorePassword=%s\nkeyAlias=lumentv\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > signing/keystore.properties
 
       - name: Build release APK
+        if: env.SKIP != '1'
         run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
 
       - name: Release notes from CHANGELOG.md
+        if: env.SKIP != '1'
         run: |
           awk -v v="$VERSION" '/^## /{p=($2==v||$2=="v"v||$2=="["v"]"); next} p' CHANGELOG.md > notes.md
           grep -q '[^[:space:]]' notes.md || echo "ZapBackTV $VERSION" > notes.md
           cat notes.md
 
       - name: Publish release
+        if: env.SKIP != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Creates the v<version> tag on this commit if it doesn't exist yet.
           gh release create "v$VERSION" "app/build/outputs/apk/release/ZapBackTV-$VERSION.apk" \
-            --title "ZapBackTV $VERSION" --notes-file notes.md
+            --target "$GITHUB_SHA" --title "ZapBackTV $VERSION" --notes-file notes.md
