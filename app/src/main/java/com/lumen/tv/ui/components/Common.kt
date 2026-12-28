@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +67,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LocalPinnableContainer
+import androidx.compose.ui.layout.PinnableContainer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.lumen.tv.R
@@ -87,6 +90,33 @@ import kotlinx.coroutines.delay
 import kotlin.math.abs
 
 // ------------------------------------------------------------------ focus & surfaces
+
+/**
+ * Works around a Compose bug in scrolling lists: when a focused card is removed or reordered
+ * (e.g. Recently watched updating after you watch something), the list drops the card's
+ * "keep alive" pin itself and focus then drops it a second time, which crashes the app with
+ * "Release should only be called once". Pins taken inside [content] can only be released once,
+ * and a release the list already did is ignored.
+ */
+@Composable
+fun PinGuard(content: @Composable () -> Unit) {
+    val parent = LocalPinnableContainer.current
+    val safe = remember(parent) { parent?.let(::SafePinnable) }
+    CompositionLocalProvider(LocalPinnableContainer provides safe, content = content)
+}
+
+class SafePinnable(private val inner: PinnableContainer) : PinnableContainer {
+    override fun pin(): PinnableContainer.PinnedHandle {
+        val handle = inner.pin()
+        var released = false
+        return PinnableContainer.PinnedHandle {
+            if (!released) {
+                released = true
+                try { handle.release() } catch (_: IllegalStateException) { /* the list already released it */ }
+            }
+        }
+    }
+}
 
 /** A soft neon halo in [color] drawn just outside the element's [shape]. [strength] runs 0..1. */
 fun Modifier.neonGlow(color: Color, shape: Shape, strength: Float, spread: Dp = 3.dp): Modifier = drawBehind {
@@ -235,7 +265,7 @@ fun LumenButton(
     icon: ImageVector? = null,
     primary: Boolean = true,
     enabled: Boolean = true,
-) {
+): Unit = PinGuard {
     val accent = LocalAccent.current
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(50)
@@ -274,7 +304,7 @@ fun RoundIconButton(
     size: Dp = 44.dp,
     tint: Color = Hue.TextHi,
     active: Boolean = false,
-) {
+): Unit = PinGuard {
     val accent = LocalAccent.current
     var focused by remember { mutableStateOf(false) }
     Box(
@@ -309,7 +339,7 @@ fun Pill(
     count: Int? = null,
     icon: ImageVector? = null,
     onLongClick: (() -> Unit)? = null,
-) {
+): Unit = PinGuard {
     val accent = LocalAccent.current
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(50)
@@ -350,7 +380,7 @@ fun ListRow(
     onLongClick: (() -> Unit)? = null,
     onFocus: ((Boolean) -> Unit)? = null,
     onClick: () -> Unit,
-) {
+): Unit = PinGuard {
     val accent = LocalAccent.current
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)

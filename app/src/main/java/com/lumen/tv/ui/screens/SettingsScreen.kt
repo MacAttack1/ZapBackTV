@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -117,6 +118,8 @@ import com.lumen.tv.ui.components.focusGlow
 import com.lumen.tv.ui.components.glass
 import com.lumen.tv.ui.components.initialFocus
 import com.lumen.tv.ui.components.isPictureBackground
+import com.lumen.tv.ui.components.IssueReport
+import com.lumen.tv.ui.components.QrCode
 import com.lumen.tv.ui.components.openLink
 import com.lumen.tv.ui.theme.AppTheme
 import com.lumen.tv.ui.theme.Hue
@@ -764,6 +767,8 @@ private fun StoragePage(vm: AppViewModel, d: SettingsDialogs) {
 @Composable
 private fun AboutPage(vm: AppViewModel) {
     val context = LocalContext.current
+    val isTv = LocalIsTv.current
+    var showQr by remember { mutableStateOf(false) }
     Group(null) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             BrandMark(84.dp)
@@ -782,7 +787,29 @@ private fun AboutPage(vm: AppViewModel) {
         ActionRow("Project on GitHub", Icons.Rounded.OpenInNew, value = vm.updater.repo) {
             openLink(context, "https://github.com/${vm.updater.repo}") { vm.toast = it }
         }
+        if (IssueReport.available) ActionRow(
+            "Report a problem", Icons.Rounded.BugReport,
+            hint = "Opens a GitHub issue with your app version and device filled in.",
+        ) {
+            if (isTv) showQr = true else openLink(context, IssueReport.problemUrl()) { showQr = true }
+        }
     }
+    if (showQr) AlertDialog(
+        onDismissRequest = { showQr = false },
+        containerColor = Hue.Surface2,
+        title = { Text("Report a problem", color = Hue.TextHi) },
+        text = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                QrCode(IssueReport.problemUrl(), 200.dp)
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    "Scan with your phone, describe what happened, and tap Submit on GitHub.",
+                    style = MaterialTheme.typography.bodyMedium, color = Hue.TextMid, modifier = Modifier.weight(1f),
+                )
+            }
+        },
+        confirmButton = { LumenButton("Done", onClick = { showQr = false }, modifier = Modifier.initialFocus()) },
+    )
 }
 
 // ======================================================================= building blocks

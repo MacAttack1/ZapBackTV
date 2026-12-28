@@ -1,5 +1,6 @@
 package com.lumen.tv.ui.screens
 
+import com.lumen.tv.ui.components.PinGuard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -216,7 +217,7 @@ private fun ChannelList(
         verticalArrangement = Arrangement.spacedBy(2.dp),
         contentPadding = PaddingValues(bottom = 40.dp, top = 4.dp, start = 4.dp, end = 4.dp),
     ) {
-        itemsIndexed(channels, key = { _, c -> c.listKey }) { i, c ->
+        itemsIndexed(channels, key = { _, c -> c.listKey }) { i, c -> PinGuard {
             ChannelListItem(
                 c, now = epg(c), selected = c.key == selectedKey, showNumber = showNumbers,
                 isFavorite = c.key in favKeys,
@@ -224,7 +225,7 @@ private fun ChannelList(
                 onFocus = { if (it) onFocus(c) },
                 onLongClick = { onLongClick(c) },
             ) { openedKey = c.listKey; onClick(c) }
-        }
+        }}
     }
 }
 

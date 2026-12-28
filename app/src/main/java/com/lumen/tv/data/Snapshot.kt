@@ -142,3 +142,84 @@ object Snapshot {
         referrer = optStr(), adult = readBoolean(),
     )
 }
+
+/**
+ * The TV guide, saved after it's read, so opening the app doesn't re-read a huge XMLTV file every
+ * time. Rebuilt only when the guide file's contents, the visible channels, or the time shift change.
+ */
+object EpgSnapshot {
+    private const val MAGIC = 0x5A42_4550 // "ZBEP"
+    private const val VERSION = 1
+
+    fun write(file: File, data: EpgData, key: String) {
+        val tmp = File(file.path + ".part")
+        // Titles and descriptions repeat a lot, so each is written once and referred to by number.
+        val table = LinkedHashMap<String, Int>()
+        fun idx(s: String?): Int = if (s == null) -1 else table.getOrPut(s) { table.size }
+        val channels = data.programmes.map { (id, list) -> Triple(id, list, list.map { idx(it.title) to idx(it.desc) }) }
+        DataOutputStream(BufferedOutputStream(DeflaterOutputStream(tmp.outputStream(), Deflater(1)), 64 * 1024)).use { o ->
+            o.writeInt(MAGIC); o.writeInt(VERSION)
+            o.writeUTF(key); o.writeBoolean(data.trimmed)
+            o.writeInt(data.nameIndex.size)
+            for ((k, v) in data.nameIndex) { o.text(k); o.text(v) }
+            o.writeInt(table.size)
+            for (s in table.keys) o.text(s)
+            o.writeInt(channels.size)
+            for ((id, list, refs) in channels) {
+                o.text(id); o.writeInt(list.size)
+                list.forEachIndexed { i, p ->
+                    o.writeLong(p.start); o.writeInt(((p.end - p.start) / 1000).toInt())
+                    o.writeInt(refs[i].first); o.writeInt(refs[i].second)
+                }
+            }
+        }
+        if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+    }
+
+    /** The key the saved guide was built with (reads only the start of the file). */
+    fun readKey(file: File): String? {
+        if (!file.exists()) return null
+        return try {
+            DataInputStream(BufferedInputStream(InflaterInputStream(file.inputStream()), 4096)).use { i ->
+                if (i.readInt() != MAGIC || i.readInt() != VERSION) null else i.readUTF()
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** The saved guide if it was built with the same [key], otherwise null. */
+    fun read(file: File, key: String): EpgData? {
+        if (!file.exists()) return null
+        return try {
+            DataInputStream(BufferedInputStream(InflaterInputStream(file.inputStream()), 64 * 1024)).use { i ->
+                if (i.readInt() != MAGIC || i.readInt() != VERSION || i.readUTF() != key) return null
+                val trimmed = i.readBoolean()
+                val names = HashMap<String, String>()
+                repeat(i.readInt()) { names[i.text()] = i.text() }
+                val strings = Array(i.readInt()) { i.text() }
+                val programmes = HashMap<String, List<Programme>>()
+                repeat(i.readInt()) {
+                    val id = i.text()
+                    val n = i.readInt()
+                    val list = ArrayList<Programme>(n)
+                    repeat(n) {
+                        val start = i.readLong()
+                        val end = start + i.readInt() * 1000L
+                        val t = i.readInt(); val d = i.readInt()
+                        list += Programme(start, end, strings[t], if (d >= 0) strings[d] else null)
+                    }
+                    programmes[id] = list
+                }
+                EpgData(programmes, names, trimmed)
+            }
+        } catch (e: Exception) {
+            null
+        } catch (e: OutOfMemoryError) {
+            null
+        }
+    }
+
+    private fun DataOutputStream.text(s: String) { val b = s.toByteArray(Charsets.UTF_8); writeInt(b.size); write(b) }
+    private fun DataInputStream.text(): String { val n = readInt(); if (n == 0) return ""; val b = ByteArray(n); readFully(b); return String(b, Charsets.UTF_8) }
+}

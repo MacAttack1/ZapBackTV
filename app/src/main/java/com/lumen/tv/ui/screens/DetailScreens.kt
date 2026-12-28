@@ -1,5 +1,6 @@
 package com.lumen.tv.ui.screens
 
+import com.lumen.tv.ui.components.PinGuard
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -239,11 +240,11 @@ fun MovieDetailScreen(vm: AppViewModel, movie: Stream) {
                     Text("More like this", style = MaterialTheme.typography.headlineMedium, color = Hue.TextHi, modifier = Modifier.padding(horizontal = hPad()))
                     Spacer(Modifier.height(14.dp))
                     LazyRow(contentPadding = PaddingValues(horizontal = hPad()), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        items(similar, key = { it.listKey }) { s ->
+                        items(similar, key = { it.listKey }) { s -> PinGuard {
                             com.lumen.tv.ui.components.PosterCard(s, width = 130.dp, onLongClick = { vm.toggleFavorite(s) }) {
                                 vm.replaceTop(com.lumen.tv.ui.Screen.MovieDetail(s))
                             }
-                        }
+                        }}
                     }
                 }
             }
@@ -325,23 +326,23 @@ fun SeriesDetailScreen(vm: AppViewModel, series: Stream) {
             else -> {
                 if (seasons.size > 1) item {
                     LazyRow(contentPadding = PaddingValues(horizontal = hPad(), vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(seasons) { s -> Pill("Season $s", s == season, { season = s }, count = info?.seasons?.get(s)?.size) }
+                        items(seasons) { s -> PinGuard { Pill("Season $s", s == season, { season = s }, count = info?.seasons?.get(s)?.size) }}
                     }
                 }
-                items(episodes, key = { it.id }) { ep ->
+                items(episodes, key = { it.id }) { ep -> PinGuard {
                     val p = vm.positionOf(ep.watchKey)
                     EpisodeRow(
                         ep, progress = p?.let { (a, b) -> if (b > 0) a.toFloat() / b else 0f } ?: 0f,
                         isNext = ep.id == nextUp?.id,
                     ) { info?.let { vm.playEpisode(it, ep) } }
-                }
+                }}
             }
         }
     }
 }
 
 @Composable
-private fun EpisodeRow(ep: Episode, progress: Float, isNext: Boolean, onClick: () -> Unit) {
+private fun EpisodeRow(ep: Episode, progress: Float, isNext: Boolean, onClick: () -> Unit): Unit = PinGuard {
     val accent = LocalAccent.current
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(16.dp)

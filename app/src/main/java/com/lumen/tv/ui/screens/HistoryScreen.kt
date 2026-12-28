@@ -1,5 +1,6 @@
 package com.lumen.tv.ui.screens
 
+import com.lumen.tv.ui.components.PinGuard
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -174,13 +175,13 @@ fun HistoryScreen(vm: AppViewModel, initialFilter: String) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             groups.forEach { (day, entries) ->
-                item(key = "day|$day") {
+                item(key = "day|$day") { PinGuard {
                     Text(
                         day.uppercase(), style = MaterialTheme.typography.labelSmall, color = LocalAccent.current.main,
                         modifier = Modifier.padding(start = 6.dp, top = 12.dp, bottom = 4.dp),
                     )
-                }
-                items(entries, key = { id(it) }) { e ->
+                }}
+                items(entries, key = { id(it) }) { e -> PinGuard {
                     HistoryRow(
                         e,
                         sourceName = sourceNames[e.sourceId],
@@ -196,7 +197,7 @@ fun HistoryScreen(vm: AppViewModel, initialFilter: String) {
                         },
                         onRemove = { vm.store.removeHistory(listOf(e)); vm.toast = "Removed “${e.title}”" },
                     )
-                }
+                }}
             }
         }
     }
@@ -226,7 +227,7 @@ private fun HistoryRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onRemove: () -> Unit,
-) {
+): Unit = PinGuard {
     val accent = LocalAccent.current
     val isTv = LocalIsTv.current
     var focused by remember { mutableStateOf(false) }

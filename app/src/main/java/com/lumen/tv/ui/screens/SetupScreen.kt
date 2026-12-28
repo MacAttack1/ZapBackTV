@@ -1,5 +1,6 @@
 package com.lumen.tv.ui.screens
 
+import com.lumen.tv.ui.components.PinGuard
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -265,7 +266,7 @@ private fun CountryCard(
     width: Dp,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
-) {
+): Unit = PinGuard {
     val accent = LocalAccent.current
     val shape = RoundedCornerShape(20.dp)
     Column(
@@ -411,12 +412,12 @@ private fun CategoryStep(
                 contentPadding = PaddingValues(horizontal = pad, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(kinds.size, key = { kinds[it].name }) { i ->
+                items(kinds.size, key = { kinds[it].name }) { i -> PinGuard {
                     val k = kinds[i]
                     val total = list.count { it.kind == k }
                     val on = list.count { it.kind == k && keyOf(it) in checked }
                     Pill("${kindLabel(k)}  $on/$total", selected = tab == k, onClick = { tab = k })
-                }
+                }}
             }
             // ---- filter + quick picks for the current tab
             Row(Modifier.padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
@@ -426,13 +427,13 @@ private fun CategoryStep(
                 contentPadding = PaddingValues(horizontal = pad, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item(key = "suggested") {
+                item(key = "suggested") { PinGuard {
                     Pill("Suggested", selected = false, onClick = {
                         checked = (checked - tabKeys.toSet()) + list.filter { it.kind == tab && suggested(it) }.map { keyOf(it) }
                     })
-                }
-                item(key = "all") { Pill("All ${kindLabel(tab).lowercase()}", selected = false, onClick = { checked = checked + tabKeys }) }
-                item(key = "none") { Pill("None", selected = false, onClick = { checked = checked - tabKeys.toSet() }) }
+                }}
+                item(key = "all") { PinGuard { Pill("All ${kindLabel(tab).lowercase()}", selected = false, onClick = { checked = checked + tabKeys }) }}
+                item(key = "none") { PinGuard { Pill("None", selected = false, onClick = { checked = checked - tabKeys.toSet() }) }}
             }
             // ---- the categories
             LazyVerticalGrid(
@@ -446,7 +447,7 @@ private fun CategoryStep(
                     count = rows.size,
                     key = { rows[it].id },
                     span = { i -> if (rows[i] is PickRow.Item) GridItemSpan(1) else GridItemSpan(maxLineSpan) },
-                ) { i ->
+                ) { i -> PinGuard {
                     when (val row = rows[i]) {
                         is PickRow.Label -> Column(Modifier.padding(top = 18.dp)) {
                             Eyebrow(row.text)
@@ -470,13 +471,13 @@ private fun CategoryStep(
                             ) { checked = if (row.key in checked) checked - row.key else checked + row.key }
                         }
                     }
-                }
-                if (!showAdult) item(key = "adult-note", span = { GridItemSpan(maxLineSpan) }) {
+                }}
+                if (!showAdult) item(key = "adult-note", span = { GridItemSpan(maxLineSpan) }) { PinGuard {
                     Text(
                         "Adult categories are hidden automatically. You can change that in Settings › Parental controls.",
                         style = MaterialTheme.typography.bodySmall, color = Hue.TextLo, modifier = Modifier.padding(top = 16.dp),
                     )
-                }
+                }}
             }
             // ---- phone: actions pinned to the bottom
             if (!wide) Row(
@@ -507,7 +508,7 @@ private fun SectionHeader(row: PickRow.Header, on: Int, onToggleAll: () -> Unit,
 }
 
 @Composable
-private fun CategoryTile(name: String, detail: String, checked: Boolean, icon: ImageVector?, onToggle: () -> Unit) {
+private fun CategoryTile(name: String, detail: String, checked: Boolean, icon: ImageVector?, onToggle: () -> Unit): Unit = PinGuard {
     val accent = LocalAccent.current
     val shape = RoundedCornerShape(16.dp)
     Row(

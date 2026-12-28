@@ -1,5 +1,6 @@
 package com.lumen.tv.player
 
+import com.lumen.tv.ui.components.PinGuard
 import android.app.Activity
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -785,7 +786,7 @@ private fun ChannelsPanel(req: PlayRequest, epg: com.lumen.tv.data.EpgData, onPi
     val current = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(80); runCatching { current.requestFocus() } }
     LazyColumn(state = state, contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        itemsIndexed(req.channels, key = { _, c -> c.listKey }) { i, c ->
+        itemsIndexed(req.channels, key = { _, c -> c.listKey }) { i, c -> PinGuard {
             val now = epg.now(c)
             var focused by remember { mutableStateOf(false) }
             Row(
@@ -806,7 +807,7 @@ private fun ChannelsPanel(req: PlayRequest, epg: com.lumen.tv.data.EpgData, onPi
                     now?.let { Text(it.title, style = MaterialTheme.typography.bodySmall, color = if (focused) Color(0xFF3A3F55) else Hue.TextLo, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
-        }
+        }}
     }
 }
 
@@ -835,22 +836,22 @@ private fun TracksPanel(player: Player, version: Int) {
         item { PanelHeader("Audio") }
         if (audio.isEmpty()) item { Text("Default", color = Hue.TextLo, modifier = Modifier.padding(14.dp)) }
         audio.forEachIndexed { i, o ->
-            item(key = "a$i$refresh") {
+            item(key = "a$i$refresh") { PinGuard {
                 ListRow(o.label, selected = o.selected, trailing = if (o.selected) "✓" else null) { select(C.TRACK_TYPE_AUDIO, o) }
-            }
+            }}
         }
         item { PanelHeader("Subtitles") }
-        item(key = "toff$refresh") { ListRow("Off", selected = textDisabled || text.none { it.selected }) { select(C.TRACK_TYPE_TEXT, null) } }
+        item(key = "toff$refresh") { PinGuard { ListRow("Off", selected = textDisabled || text.none { it.selected }) { select(C.TRACK_TYPE_TEXT, null) } }}
         text.forEachIndexed { i, o ->
-            item(key = "t$i$refresh") {
+            item(key = "t$i$refresh") { PinGuard {
                 ListRow(o.label, selected = o.selected && !textDisabled, trailing = if (o.selected && !textDisabled) "✓" else null) { select(C.TRACK_TYPE_TEXT, o) }
-            }
+            }}
         }
         if (video.size > 1) {
             item { PanelHeader("Quality") }
-            item(key = "vauto$refresh") { ListRow("Auto", selected = videoAuto) { select(C.TRACK_TYPE_VIDEO, null) } }
+            item(key = "vauto$refresh") { PinGuard { ListRow("Auto", selected = videoAuto) { select(C.TRACK_TYPE_VIDEO, null) } }}
             video.forEachIndexed { i, o ->
-                item(key = "v$i$refresh") { ListRow(o.label, selected = !videoAuto && o.selected) { select(C.TRACK_TYPE_VIDEO, o) } }
+                item(key = "v$i$refresh") { PinGuard { ListRow(o.label, selected = !videoAuto && o.selected) { select(C.TRACK_TYPE_VIDEO, o) } }}
             }
         }
     }

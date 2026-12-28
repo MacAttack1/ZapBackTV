@@ -1,5 +1,6 @@
 package com.lumen.tv.ui.screens
 
+import com.lumen.tv.ui.components.PinGuard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -179,7 +180,7 @@ fun GuideScreen(vm: AppViewModel) {
                         state = listState,
                         contentPadding = PaddingValues(bottom = 40.dp),
                     ) {
-                        items(channels, key = { it.listKey }) { ch ->
+                        items(channels, key = { it.listKey }) { ch -> PinGuard {
                             val isTarget = ch.listKey == targetKey
                             GuideRow(
                                 vm = vm, channel = ch, channels = channels, epg = epg, now = now,
@@ -191,7 +192,7 @@ fun GuideScreen(vm: AppViewModel) {
                                     offsetMin = clamp(((startMs - windowStart) / MIN).toFloat())
                                 },
                             )
-                        }
+                        }}
                     }
                     // "Now" line
                     if (now in viewStart until viewEnd) {
@@ -247,7 +248,7 @@ private fun GuideRow(
     focusRequester: FocusRequester?,
     onOpened: () -> Unit,
     onReveal: (Long) -> Unit,
-) {
+): Unit = PinGuard {
     val isTv = LocalIsTv.current
     val span = viewEnd - viewStart
     // Render a margin either side so D-pad focus can always find a neighbour to move to.
@@ -342,7 +343,7 @@ private fun ProgrammeCell(
     modifier: Modifier,
     onFocused: () -> Unit,
     onClick: () -> Unit,
-) {
+): Unit = PinGuard {
     val accent = LocalAccent.current
     var focused by remember { mutableStateOf(false) }
     val live = now in p.start until p.end

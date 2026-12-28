@@ -90,6 +90,9 @@ import com.lumen.tv.ui.components.BrandMark
 import com.lumen.tv.ui.components.RoundIconButton
 import com.lumen.tv.ui.components.SlimProgressBar
 import com.lumen.tv.ui.components.UpdateDialog
+import com.lumen.tv.ui.components.openLink
+import com.lumen.tv.ui.components.QrCode
+import com.lumen.tv.ui.components.IssueReport
 import com.lumen.tv.ui.components.WhatsNewDialog
 import com.lumen.tv.update.UpdateState
 import com.lumen.tv.update.Updater
@@ -187,13 +190,17 @@ private fun UpdatePrompts(vm: AppViewModel) {
     }
 }
 
-/** Shows the previous crash (if any) so it can be copied and shared. */
+/** Shows the previous crash (if any) so it can be sent to GitHub, copied, or dismissed. */
 @Composable
 private fun CrashReport() {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val isTv = LocalIsTv.current
     var report by remember { mutableStateOf(runCatching { crashFile(context).takeIf { it.exists() }?.readText() }.getOrNull()) }
     val text = report ?: return
+    // On TVs the QR code shows straight away; phones open the page in a browser.
+    var showQr by remember { mutableStateOf(isTv) }
+    var sent by remember { mutableStateOf(false) }
     fun dismiss() { runCatching { crashFile(context).delete() }; report = null }
     AlertDialog(
         onDismissRequest = { dismiss() },
@@ -201,24 +208,51 @@ private fun CrashReport() {
         title = { Text("ZapBackTV closed unexpectedly", color = Hue.TextHi) },
         text = {
             Column {
-                Text("Copy this report and send it to whoever is helping you fix the app.", color = Hue.TextMid, style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(10.dp))
                 Text(
-                    text.take(4000),
-                    color = Hue.TextLo,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.height(260.dp).clip(RoundedCornerShape(10.dp)).background(Hue.Ink)
-                        .verticalScroll(rememberScrollState()).padding(10.dp),
+                    if (IssueReport.available) {
+                        if (showQr) "Scan the code with your phone to send this report to GitHub, then tap Submit there."
+                        else "Send this report to GitHub so the problem can be fixed."
+                    } else "Copy this report and send it to whoever is helping you fix the app.",
+                    color = Hue.TextMid, style = MaterialTheme.typography.bodyMedium,
                 )
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(
+                        text.take(4000),
+                        color = Hue.TextLo,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f).height(if (showQr) 200.dp else 260.dp).clip(RoundedCornerShape(10.dp)).background(Hue.Ink)
+                            .verticalScroll(rememberScrollState()).padding(10.dp),
+                    )
+                    if (showQr && IssueReport.available) {
+                        Spacer(Modifier.width(12.dp))
+                        QrCode(IssueReport.crashUrl(text, IssueReport.QR_MAX), 200.dp)
+                    }
+                }
             }
         },
         confirmButton = {
-            LumenButton("Copy report", onClick = {
-                clipboard.setText(AnnotatedString(text))
-                dismiss()
-            }, modifier = Modifier.initialFocus())
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (IssueReport.available && !showQr) {
+                    LumenButton("Send report", onClick = {
+                        openLink(context, IssueReport.crashUrl(text, IssueReport.BROWSER_MAX)) { showQr = true }
+                        sent = true
+                    }, modifier = Modifier.initialFocus())
+                }
+                LumenButton(
+                    if (sent || showQr) "Done" else "Copy report",
+                    onClick = {
+                        if (!sent && !showQr) clipboard.setText(AnnotatedString(text))
+                        dismiss()
+                    },
+                    primary = showQr, modifier = if (showQr || !IssueReport.available) Modifier.initialFocus() else Modifier,
+                )
+            }
         },
-        dismissButton = { LumenButton("Close", onClick = { dismiss() }, primary = false) },
+        dismissButton = {
+            if (showQr) LumenButton("Copy report", onClick = { clipboard.setText(AnnotatedString(text)); dismiss() }, primary = false)
+            else LumenButton("Close", onClick = { dismiss() }, primary = false)
+        },
     )
 }
 

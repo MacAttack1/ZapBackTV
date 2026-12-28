@@ -1,5 +1,6 @@
 package com.lumen.tv.ui.screens
 
+import com.lumen.tv.ui.components.PinGuard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -109,7 +110,7 @@ fun SearchScreen(vm: AppViewModel) {
                 }
             }
             r == null -> {
-                if (recent.isNotEmpty()) item(key = "recent") {
+                if (recent.isNotEmpty()) item(key = "recent") { PinGuard {
                     Column(Modifier.padding(top = 22.dp)) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.History, null, tint = Hue.TextLo, modifier = Modifier.size(18.dp))
@@ -122,19 +123,19 @@ fun SearchScreen(vm: AppViewModel) {
                             contentPadding = PaddingValues(horizontal = pad),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            items(recent, key = { it }) { q ->
+                            items(recent, key = { it }) { q -> PinGuard {
                                 Pill(
                                     q, selected = false, onClick = { vm.searchQuery = q },
                                     onLongClick = { vm.store.removeSearch(q); vm.toast = "Removed “$q”" },
                                 )
-                            }
+                            }}
                         }
                         Text(
                             "Hold a search to remove it.", style = MaterialTheme.typography.bodySmall, color = Hue.TextLo,
                             modifier = Modifier.padding(horizontal = pad, vertical = 8.dp),
                         )
                     }
-                }
+                }}
                 item {
                     EmptyState(
                         Icons.Rounded.Search, "Find anything",
@@ -145,29 +146,29 @@ fun SearchScreen(vm: AppViewModel) {
             }
             r.isEmpty -> item { EmptyState(Icons.Rounded.SearchOff, "No results", "Nothing matches “$query”.", Modifier.height(380.dp)) }
             else -> {
-                if (r.live.isNotEmpty()) item(key = "live") {
+                if (r.live.isNotEmpty()) item(key = "live") { PinGuard {
                     ResultRow("Channels", r.live.size) {
-                        items(r.live, key = { it.listKey }) { c ->
+                        items(r.live, key = { it.listKey }) { c -> PinGuard {
                             ChannelTile(c, epg.now(c), width = if (isTv) 220.dp else 180.dp, onLongClick = { vm.toggleFavorite(c) }) {
                                 opened(); vm.playChannel(c, r.live)
                             }
-                        }
+                        }}
                     }
-                }
-                if (r.movies.isNotEmpty()) item(key = "movies") {
+                }}
+                if (r.movies.isNotEmpty()) item(key = "movies") { PinGuard {
                     ResultRow("Movies", r.movies.size) {
-                        items(r.movies, key = { it.listKey }) { m ->
+                        items(r.movies, key = { it.listKey }) { m -> PinGuard {
                             PosterCard(m, width = 140.dp, onLongClick = { vm.toggleFavorite(m) }) { opened(); vm.navigate(Screen.MovieDetail(m)) }
-                        }
+                        }}
                     }
-                }
-                if (r.series.isNotEmpty()) item(key = "series") {
+                }}
+                if (r.series.isNotEmpty()) item(key = "series") { PinGuard {
                     ResultRow("Series", r.series.size) {
-                        items(r.series, key = { it.listKey }) { s ->
+                        items(r.series, key = { it.listKey }) { s -> PinGuard {
                             PosterCard(s, width = 140.dp, onLongClick = { vm.toggleFavorite(s) }) { opened(); vm.navigate(Screen.SeriesDetail(s)) }
-                        }
+                        }}
                     }
-                }
+                }}
             }
         }
     }
@@ -223,12 +224,12 @@ fun FavoritesScreen(vm: AppViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                items(list.size, key = { list[it].listKey }) { i ->
+                items(list.size, key = { list[it].listKey }) { i -> PinGuard {
                     val c = list[i]
                     ChannelTile(c, epg.now(c), width = 400.dp, modifier = Modifier.fillMaxWidth(), onLongClick = { vm.toggleFavorite(c) }) {
                         vm.playChannel(c, list)
                     }
-                }
+                }}
             }
         } else {
             PosterGrid(

@@ -1,5 +1,6 @@
 package com.lumen.tv.ui.screens
 
+import com.lumen.tv.ui.components.PinGuard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -108,13 +109,13 @@ fun VodBrowseScreen(vm: AppViewModel, kind: Kind) {
                 Column(Modifier.width(260.dp).fillMaxHeight().padding(start = 16.dp, end = 8.dp)) {
                     Text(title, style = MaterialTheme.typography.headlineLarge, color = Hue.TextHi, modifier = Modifier.padding(start = 14.dp, bottom = 14.dp))
                     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(bottom = 32.dp)) {
-                        items(categories, key = { it.id }) { c ->
+                        items(categories, key = { it.id }) { c -> PinGuard {
                             ListRow(
                                 c.name, selected = c.id == catId, trailing = c.count.takeIf { it > 0 }?.toString(),
                                 icon = when (c.id) { Library.ALL -> Icons.Rounded.ViewList; Library.FAVORITES -> Icons.Rounded.Favorite; else -> null },
                                 onLongClick = { vm.hideCategory(kind, c.id, c.name); if (catId == c.id) catId = Library.ALL },
                             ) { catId = c.id }
-                        }
+                        }}
                     }
                 }
                 Column(Modifier.weight(1f).fillMaxHeight().padding(end = 24.dp)) {
@@ -132,15 +133,15 @@ fun VodBrowseScreen(vm: AppViewModel, kind: Kind) {
         } else {
             Column(Modifier.fillMaxSize()) {
                 LazyRow(contentPadding = PaddingValues(horizontal = pad, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(categories, key = { it.id }) { c ->
+                    items(categories, key = { it.id }) { c -> PinGuard {
                         Pill(c.name, c.id == catId, { catId = c.id }, onLongClick = { vm.hideCategory(kind, c.id, c.name); if (catId == c.id) catId = Library.ALL })
-                    }
+                    }}
                 }
                 Row(Modifier.padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
                     FilterField(query, { query = it }, "Search ${title.lowercase()}", Modifier.weight(1f))
                 }
                 LazyRow(contentPadding = PaddingValues(horizontal = pad, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(Sort.entries.toList()) { s -> Pill(s.label, sort == s, { sort = s }) }
+                    items(Sort.entries.toList()) { s -> PinGuard { Pill(s.label, sort == s, { sort = s }) }}
                 }
                 grid(Modifier.weight(1f).padding(horizontal = pad - 6.dp))
             }
@@ -185,7 +186,7 @@ fun PosterGrid(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        itemsIndexed(items, key = { _, s -> s.listKey }) { i, s ->
+        itemsIndexed(items, key = { _, s -> s.listKey }) { i, s -> PinGuard {
             PosterCard(
                 s, width = null,
                 modifier = if (s.listKey == targetKey) Modifier.focusRequester(target) else Modifier,
@@ -193,6 +194,6 @@ fun PosterGrid(
                 progress = progress[s.key],
                 onLongClick = { onLongClick(s) },
             ) { openedKey = s.listKey; onClick(s) }
-        }
+        }}
     }
 }

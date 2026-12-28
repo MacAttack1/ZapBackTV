@@ -2,6 +2,17 @@
 
 Each `## version` section becomes the release notes on GitHub and the "What's new" text in the app's update dialog.
 
+## 2.3.5
+
+- **TV guide opens instantly**: the guide is saved after it's read, so it no longer re-reads the whole guide file (the "Reading TV guide…" bar) every time the app starts. It's only re-read when your provider's guide actually changes, or when you change which channels are visible or the time shift; checks every 12 hours happen quietly in the background
+- **Send crash reports**: the crash screen now has "Send report", which opens a ready-to-submit GitHub issue with the report filled in. On a TV it shows a QR code to scan with your phone. Settings › About › Report a problem does the same for any other issue
+- Crash reports now show real class and method names and line numbers instead of scrambled ones, so problems can be pinpointed
+- Stronger fix for the "Release should only be called once" crash: every item in every scrolling list and row is now protected, including rows nested inside other rows like the Home screen's shelves
+
+## 2.3.4
+
+- Fixed a crash ("Release should only be called once") on Android TV when a card you were focused on moved or disappeared from a row, such as Recently watched or Continue watching updating after you watch something or remove an item
+
 ## 2.3.3
 
 - **Fixed channels showing "No information" in the TV guide**: on big guides, listings stopped partway through so later channels got nothing. Every channel now keeps its listings; if memory is tight the guide covers fewer days or skips descriptions instead

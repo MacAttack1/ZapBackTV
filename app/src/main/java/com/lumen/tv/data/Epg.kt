@@ -10,8 +10,8 @@ import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 
 class EpgData(
-    private val programmes: Map<String, List<Programme>>,
-    private val nameIndex: Map<String, String>,
+    internal val programmes: Map<String, List<Programme>>,
+    internal val nameIndex: Map<String, String>,
     /** True when the guide was shortened (fewer days) so it would fit in this device's memory. */
     val trimmed: Boolean = false,
 ) {

@@ -1,5 +1,6 @@
 package com.lumen.tv.ui.screens
 
+import com.lumen.tv.ui.components.PinGuard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -176,41 +177,41 @@ fun FilterChips(f: LiveFilter, pad: androidx.compose.ui.unit.Dp) {
             contentPadding = PaddingValues(horizontal = pad, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(f.regions, key = { it.code }) { r -> Pill(r.label, f.region == r.code, { f.setRegion(r.code) }) }
-            if (f.hasUnsorted) item(key = "intl") { Pill("🌐 International", f.region == Catalog.NO_REGION, { f.setRegion(Catalog.NO_REGION) }) }
-            item(key = "all") { Pill("All countries", f.region == Catalog.ALL_REGIONS, { f.setRegion(Catalog.ALL_REGIONS) }) }
+            items(f.regions, key = { it.code }) { r -> PinGuard { Pill(r.label, f.region == r.code, { f.setRegion(r.code) }) }}
+            if (f.hasUnsorted) item(key = "intl") { PinGuard { Pill("🌐 International", f.region == Catalog.NO_REGION, { f.setRegion(Catalog.NO_REGION) }) }}
+            item(key = "all") { PinGuard { Pill("All countries", f.region == Catalog.ALL_REGIONS, { f.setRegion(Catalog.ALL_REGIONS) }) }}
         }
     }
     LazyRow(
         contentPadding = PaddingValues(horizontal = pad, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item(key = "all") { Pill("All", f.genre == null, { f.setGenre(null) }, icon = Icons.Rounded.ViewList) }
-        items(f.genres, key = { it.first.name }) { (g, count) ->
+        item(key = "all") { PinGuard { Pill("All", f.genre == null, { f.setGenre(null) }, icon = Icons.Rounded.ViewList) }}
+        items(f.genres, key = { it.first.name }) { (g, count) -> PinGuard {
             Pill(g.label, f.genre == g, onClick = { f.setGenre(g) }, icon = genreIcon(g), count = count)
-        }
+        }}
     }
 }
 
 /** Category rows grouped under genre headers (used in the TV rail and the phone sheet). */
 fun LazyListScope.groupedCategories(f: LiveFilter, onPick: (String) -> Unit) {
-    item(key = "c-all") {
+    item(key = "c-all") { PinGuard {
         ListRow(f.categoryLabelFor(Library.ALL), selected = f.catId == Library.ALL, icon = Icons.Rounded.ViewList,
             trailing = f.categories.sumOf { it.category.count }.takeIf { it > 0 }?.toString()) { onPick(Library.ALL) }
-    }
-    item(key = "c-fav") { ListRow("Favorites", selected = f.catId == Library.FAVORITES, icon = Icons.Rounded.Favorite) { onPick(Library.FAVORITES) } }
-    item(key = "c-recent") { ListRow("Recently watched", selected = f.catId == Library.RECENT, icon = Icons.Rounded.History) { onPick(Library.RECENT) } }
+    }}
+    item(key = "c-fav") { PinGuard { ListRow("Favorites", selected = f.catId == Library.FAVORITES, icon = Icons.Rounded.Favorite) { onPick(Library.FAVORITES) } }}
+    item(key = "c-recent") { PinGuard { ListRow("Recently watched", selected = f.catId == Library.RECENT, icon = Icons.Rounded.History) { onPick(Library.RECENT) } }}
     val groups = f.categories.groupBy { it.genre }.toSortedMap()
     groups.forEach { (g, list) ->
-        if (f.genre == null || groups.size > 1) item(key = "h-${g.name}") { GroupHeader(g) }
-        items(list, key = { "cat-" + it.category.id }) { info ->
+        if (f.genre == null || groups.size > 1) item(key = "h-${g.name}") { PinGuard { GroupHeader(g) }}
+        items(list, key = { "cat-" + it.category.id }) { info -> PinGuard {
             ListRow(
                 cleanCategoryName(info),
                 selected = f.catId == info.category.id,
                 trailing = info.category.count.takeIf { it > 0 }?.toString(),
                 onLongClick = f.onHide?.let { hide -> { hide(info) } },
             ) { onPick(info.category.id) }
-        }
+        }}
     }
 }
 

@@ -56,7 +56,7 @@ fun PosterCard(
     onLongClick: (() -> Unit)? = null,
     onFocus: ((Boolean) -> Unit)? = null,
     onClick: () -> Unit,
-) {
+): Unit = PinGuard {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(16.dp)
     Column(if (width != null) modifier.width(width) else modifier.fillMaxWidth()) {
@@ -126,7 +126,7 @@ fun WideCard(
     width: Dp = 260.dp,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
-) {
+): Unit = PinGuard {
     var focused by remember { mutableStateOf(false) }
     val accent = LocalAccent.current
     val shape = RoundedCornerShape(16.dp)
@@ -168,7 +168,7 @@ fun ChannelTile(
     recent: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
-) {
+): Unit = PinGuard {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(16.dp)
     Column(modifier.width(width)) {
@@ -209,7 +209,7 @@ fun ChannelListItem(
     onFocus: ((Boolean) -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
-) {
+): Unit = PinGuard {
     val accent = LocalAccent.current
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(14.dp)

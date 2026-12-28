@@ -106,5 +106,6 @@ dependencies {
 
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.google.zxing:core:3.5.3") // QR code for sending crash reports from a TV
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }

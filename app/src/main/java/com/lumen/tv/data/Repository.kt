@@ -388,44 +388,74 @@ class Repository(private val context: Context, private val store: Store) {
         // a guide for every channel in a big playlist won't fit in a TV box's memory.
         val live = Catalog.applyRules(lib, store.settings.value.contentRules).streams(Kind.LIVE)
         if (live.isEmpty()) { _epg.value = EpgData.EMPTY; return }
+        val d = dir(source)
+        val file = File(d, "epg.xml")
+        val fpFile = File(d, "epg.fp")
+        val snapFile = File(d, "epg.bin")
+        val ids = live.mapNotNullTo(HashSet()) { it.epgId }
+        val names = live.mapTo(HashSet()) { EpgData.normalizeName(it.name) }
+        val shift = store.settings.value.epgShiftHours * 3600_000L
+        // What the saved guide must have been built from to still be right.
+        val wanted = "$shift|${ids.sorted().hashCode()}|${names.sorted().hashCode()}"
+        fun keyFor(fp: String) = "$fp|$wanted"
+        var quiet = !force
         try {
-            val file = File(dir(source), "epg.xml")
-            val stale = !file.exists() || System.currentTimeMillis() - file.lastModified() > 12 * 3600_000L
-            _epgProgress.value = 0f
+            val stale = !file.exists() || System.currentTimeMillis() - file.lastModified() > CHECK_HOURS * 3600_000L
+
+            // 1. The saved guide, instantly and silently.
+            var savedKey: String? = null
+            if (file.exists() && fpFile.exists()) {
+                val key = keyFor(fpFile.readText())
+                val saved = if (_epg.value.isEmpty) EpgSnapshot.read(snapFile, key) else null
+                if (saved != null) { _epg.value = saved; savedKey = key }
+                else if (!_epg.value.isEmpty && EpgSnapshot.readKey(snapFile) == key) savedKey = key
+                if (savedKey != null && !stale && !force) return
+            }
+            quiet = !force && !_epg.value.isEmpty
+
+            // 2. A new copy of the guide, if it's due.
             if (force || stale) {
-                _epgStatus.value = "Downloading TV guide…"
+                status("Downloading TV guide…", 0f, quiet)
                 try {
                     Http.download(url, source.userAgent.ifBlank { null }, file) { read, total ->
-                        _epgStatus.value = "Downloading TV guide… ${formatBytes(read)}"
-                        _epgProgress.value = if (total > 0) 0.5f * read / total else 0.05f
+                        status("Downloading TV guide… ${formatBytes(read)}", if (total > 0) 0.5f * read / total else 0.05f, quiet)
                     }
                 } catch (e: Exception) {
                     if (!file.exists()) throw e
                 }
             }
-            _epgStatus.value = "Reading TV guide…"
-            _epgProgress.value = 0.5f
-            // Let go of the old guide first, so two copies are never in memory at once.
-            _epg.value = EpgData.EMPTY
-            val ids = live.mapNotNullTo(HashSet()) { it.epgId }
-            val names = live.mapTo(HashSet()) { EpgData.normalizeName(it.name) }
-            val shift = store.settings.value.epgShiftHours * 3600_000L
+            val fp = Snapshot.fingerprint(listOf(file))
+            fpFile.writeText(fp)
+            if (keyFor(fp) == savedKey) return // same guide as the one already showing
+
+            // 3. Read it (only when it changed, or on first run).
+            status("Reading TV guide…", 0.5f, quiet)
+            // On first run, nothing to keep. On a refresh the old guide stays on screen meanwhile;
+            // the parser's memory budget accounts for it.
             val data = ProgressInputStream(file.inputStream(), file.length()) { f ->
-                _epgProgress.value = 0.5f + 0.5f * f
-                _epgStatus.value = "Reading TV guide… ${(f * 100).toInt()}%"
+                status("Reading TV guide… ${(f * 100).toInt()}%", 0.5f + 0.5f * f, quiet)
             }.use { EpgParser.parse(it, ids, names, shift) }
             _epg.value = data
+            runCatching { EpgSnapshot.write(snapFile, data, keyFor(fp)) }
             _epgStatus.value = null
         } catch (e: CancellationException) {
             throw e
         } catch (e: OutOfMemoryError) {
             System.gc()
-            _epgStatus.value = "Guide is too large for this device"
+            if (!quiet) _epgStatus.value = "Guide is too large for this device"
         } catch (e: Throwable) {
-            _epgStatus.value = "Guide unavailable: ${friendly(e)}"
+            if (!quiet || _epg.value.isEmpty) _epgStatus.value = "Guide unavailable: ${friendly(e)}"
         } finally {
             _epgProgress.value = null
+            if (quiet && _epgStatus.value?.startsWith("Guide") != true) _epgStatus.value = null
         }
+    }
+
+    /** Guide loading status; background refreshes stay invisible. */
+    private fun status(text: String, progress: Float, quiet: Boolean) {
+        if (quiet) return
+        _epgStatus.value = text
+        _epgProgress.value = progress
     }
 
     // ------------------------------------------------------------------ details

@@ -1,5 +1,6 @@
 package com.lumen.tv.ui.screens
 
+import com.lumen.tv.ui.components.PinGuard
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
@@ -140,55 +141,55 @@ fun HomeScreen(vm: AppViewModel) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp)) {
         if (featured.isNotEmpty()) {
-            item(key = "hero") { Hero(featured, vm, openStream) }
+            item(key = "hero") { PinGuard { Hero(featured, vm, openStream) }}
         } else {
-            item(key = "greet") {
+            item(key = "greet") { PinGuard {
                 Column(Modifier.padding(start = pad, end = pad, top = if (isTv) 36.dp else 12.dp, bottom = 8.dp)) {
                     Text(greeting(), style = MaterialTheme.typography.displayMedium, color = Hue.TextHi)
                     Text("What are we watching?", style = MaterialTheme.typography.bodyLarge, color = Hue.TextMid)
                 }
-            }
+            }}
         }
 
         if (continueItems.isNotEmpty()) shelf(
             "continue", "Continue watching",
             action = { Pill("Edit", selected = false, onClick = { vm.navigate(Screen.History("resume")) }, icon = Icons.Rounded.DeleteSweep) },
         ) {
-            items(continueItems, key = { it.key }) { e ->
+            items(continueItems, key = { it.key }) { e -> PinGuard {
                 WideCard(
                     title = e.title, subtitle = e.subtitle ?: remaining(e.position, e.duration), image = e.image,
                     progress = e.fraction, width = if (isTv) 280.dp else 240.dp,
                     onLongClick = { vm.store.removeHistory(e); vm.toast = "Removed from Continue watching" },
                 ) { vm.resume(e) }
-            }
+            }}
         }
         if (favChannels.isNotEmpty()) shelf("favch", "Favorite channels") {
-            items(favChannels, key = { it.listKey }) { c ->
+            items(favChannels, key = { it.listKey }) { c -> PinGuard {
                 ChannelTile(c, epg.now(c), width = if (isTv) 220.dp else 180.dp, onLongClick = { vm.toggleFavorite(c) }) {
                     vm.playChannel(c, favChannels)
                 }
-            }
+            }}
         }
         if (recentChannels.isNotEmpty()) shelf(
             "recentch", "Recently watched",
             action = { Pill("Edit", selected = false, onClick = { vm.navigate(Screen.History("live")) }, icon = Icons.Rounded.DeleteSweep) },
         ) {
-            items(recentChannels, key = { it.listKey }) { c ->
+            items(recentChannels, key = { it.listKey }) { c -> PinGuard {
                 ChannelTile(c, epg.now(c), width = if (isTv) 220.dp else 180.dp, recent = true, onLongClick = { vm.toggleFavorite(c) }) {
                     vm.playChannel(c, lib.inCategory(Kind.LIVE, c.categoryId))
                 }
-            }
+            }}
         }
         if (favVod.isNotEmpty()) posterShelf("favvod", "My list", favVod, vm, openStream)
         if (latestMovies.isNotEmpty()) posterShelf("latest", "Recently added movies", latestMovies, vm, openStream)
         if (latestSeries.isNotEmpty()) posterShelf("series", "New episodes & series", latestSeries, vm, openStream)
         if (topRated.isNotEmpty()) posterShelf("top", "Top rated", topRated, vm, openStream)
         if (recentChannels.isEmpty() && favChannels.isEmpty() && liveSample.isNotEmpty()) shelf("live", "Live channels") {
-            items(liveSample, key = { it.listKey }) { c ->
+            items(liveSample, key = { it.listKey }) { c -> PinGuard {
                 ChannelTile(c, epg.now(c), width = if (isTv) 220.dp else 180.dp, onLongClick = { vm.toggleFavorite(c) }) {
                     vm.playChannel(c, lib.inCategory(Kind.LIVE, c.categoryId))
                 }
-            }
+            }}
         }
         movieCats.forEach { (cat, list) -> posterShelf("cat-${cat.id}", cat.name, list, vm, openStream) }
 
@@ -204,7 +205,7 @@ private fun LazyListScope.shelf(
     action: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    item(key = key) {
+    item(key = key) { PinGuard {
         val pad = hPad()
         Column(Modifier.padding(top = 26.dp)) {
             Row(Modifier.padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
@@ -219,18 +220,18 @@ private fun LazyListScope.shelf(
                 content = content,
             )
         }
-    }
+    }}
 }
 
 private fun LazyListScope.posterShelf(key: String, title: String, list: List<Stream>, vm: AppViewModel, open: (Stream) -> Unit) {
     shelf(key, title) {
-        items(list, key = { it.listKey }) { s ->
+        items(list, key = { it.listKey }) { s -> PinGuard {
             PosterCard(
                 s, width = 140.dp,
                 progress = vm.positionOf(s.key)?.let { (p, d) -> if (d > 0) p.toFloat() / d else null },
                 onLongClick = { vm.toggleFavorite(s) },
             ) { open(s) }
-        }
+        }}
     }
 }
 
