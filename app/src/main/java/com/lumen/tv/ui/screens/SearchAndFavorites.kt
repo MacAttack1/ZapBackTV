@@ -1,5 +1,9 @@
 package com.lumen.tv.ui.screens
 
+import com.lumen.tv.data.searchCategories
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Tv
 import com.lumen.tv.ui.components.PinGuard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,6 +88,7 @@ fun SearchScreen(vm: AppViewModel) {
                 idx.getValue(Kind.LIVE).find(q, terms, 60, check),
                 idx.getValue(Kind.MOVIE).find(q, terms, 60, check),
                 idx.getValue(Kind.SERIES).find(q, terms, 60, check),
+                searchCategories(lib, terms),
             )
         }
         vm.searchResults = query to found
@@ -99,7 +104,7 @@ fun SearchScreen(vm: AppViewModel) {
                     Text("Search", style = MaterialTheme.typography.headlineLarge, color = Hue.TextHi)
                     Spacer(Modifier.height(14.dp))
                 }
-                FilterField(query, { vm.searchQuery = it }, "Channels, movies, series…", Modifier.initialFocus(enabled = query.isEmpty()))
+                FilterField(query, { vm.searchQuery = it }, "Channels, movies, series, categories…", Modifier.initialFocus(enabled = query.isEmpty()))
             }
         }
         val r = results
@@ -146,6 +151,24 @@ fun SearchScreen(vm: AppViewModel) {
             }
             r.isEmpty -> item { EmptyState(Icons.Rounded.SearchOff, "No results", "Nothing matches “$query”.", Modifier.height(380.dp)) }
             else -> {
+                if (r.categories.isNotEmpty()) item(key = "categories") { PinGuard {
+                    Column(Modifier.padding(top = 22.dp)) {
+                        SectionTitle("Categories", Modifier.padding(horizontal = pad), trailing = "${r.categories.size}")
+                        Spacer(Modifier.height(12.dp))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = pad),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(r.categories, key = { "${it.kind}|${it.id}" }) { c -> PinGuard {
+                                Pill(
+                                    c.name, selected = false, count = c.count.takeIf { it > 0 },
+                                    icon = when (c.kind) { Kind.LIVE -> Icons.Rounded.Tv; Kind.MOVIE -> Icons.Rounded.Movie; Kind.SERIES -> Icons.Rounded.VideoLibrary },
+                                    onClick = { opened(); vm.openCategory(c) },
+                                )
+                            }}
+                        }
+                    }
+                }}
                 if (r.live.isNotEmpty()) item(key = "live") { PinGuard {
                     ResultRow("Channels", r.live.size) {
                         items(r.live, key = { it.listKey }) { c -> PinGuard {

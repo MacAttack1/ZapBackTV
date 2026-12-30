@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lumen.tv.LumenApp
 import com.lumen.tv.data.Catalog
+import com.lumen.tv.data.Category
 import com.lumen.tv.data.SearchIndex
 import com.lumen.tv.data.SearchResults
 import com.lumen.tv.data.CategoryInfo
@@ -114,6 +115,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var lastPlayerExit = 0L
         private set
     var toast by mutableStateOf<String?>(null)
+
+    /** A category to show when Live TV, Movies or Series opens next (set by search). */
+    var pendingCategory by mutableStateOf<Pair<Kind, String>?>(null)
+
+    /** Opens [c] directly, clearing any country or genre filter that would hide it. */
+    fun openCategory(c: Category) {
+        pendingCategory = c.kind to c.id
+        navigate(when (c.kind) { Kind.LIVE -> Screen.Live; Kind.MOVIE -> Screen.Movies; Kind.SERIES -> Screen.Series })
+    }
 
     val activeSource: StateFlow<Source?> = combine(store.sources, store.activeId) { list, id ->
         list.firstOrNull { it.id == id } ?: list.firstOrNull()

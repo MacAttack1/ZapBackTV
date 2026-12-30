@@ -66,6 +66,11 @@ fun VodBrowseScreen(vm: AppViewModel, kind: Kind) {
     var catId by rememberSaveable(kind) { mutableStateOf(Library.ALL) }
     var sort by rememberSaveable(kind) { mutableStateOf(Sort.LATEST) }
     var query by rememberSaveable(kind) { mutableStateOf("") }
+    // Opened from search: jump straight to that category.
+    LaunchedEffect(vm.pendingCategory, kind) {
+        val p = vm.pendingCategory ?: return@LaunchedEffect
+        if (p.first == kind) { catId = p.second; query = ""; vm.pendingCategory = null }
+    }
 
     val categories = remember(lib, kind) {
         listOf(

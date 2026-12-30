@@ -291,10 +291,12 @@ class Repository(private val context: Context, private val store: Store) {
         }
         val vod = async {
             runCatching { File(d, "vod.json").takeIf { it.exists() }?.let { client.parseVod(it, parsing("movies", "movies")) } }
+                .onFailure { if (it is OutOfMemoryError) { System.gc(); _notice.value = "The movie list is too large for this device's memory" } }
                 .getOrNull().orEmpty().also { done("movies", count(it.size, "movies")) }
         }
         val series = async {
             runCatching { File(d, "series.json").takeIf { it.exists() }?.let { client.parseSeries(it, parsing("series", "series")) } }
+                .onFailure { if (it is OutOfMemoryError) { System.gc(); _notice.value = "The series list is too large for this device's memory" } }
                 .getOrNull().orEmpty().also { done("series", count(it.size, "series")) }
         }
         val streams = mapOf(Kind.LIVE to live.await(), Kind.MOVIE to vod.await(), Kind.SERIES to series.await())

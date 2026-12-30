@@ -10,9 +10,23 @@ fun foldForSearch(s: String): String {
     return if (lower.all { it.code < 128 }) lower else Normalizer.normalize(lower, Normalizer.Form.NFD).replace(marks, "")
 }
 
-data class SearchResults(val live: List<Stream>, val movies: List<Stream>, val series: List<Stream>) {
-    val isEmpty get() = live.isEmpty() && movies.isEmpty() && series.isEmpty()
+data class SearchResults(
+    val live: List<Stream>,
+    val movies: List<Stream>,
+    val series: List<Stream>,
+    /** Categories whose name matches, e.g. "NBA" finds the "NBA Package" category itself. */
+    val categories: List<Category> = emptyList(),
+) {
+    val isEmpty get() = live.isEmpty() && movies.isEmpty() && series.isEmpty() && categories.isEmpty()
 }
+
+/** Finds categories by name. Channels inside a category are rarely named after it, so search them too. */
+fun searchCategories(lib: Library, terms: List<String>, limit: Int = 40): List<Category> =
+    Kind.entries.asSequence()
+        .flatMap { lib.categories(it).asSequence() }
+        .filter { c -> val n = foldForSearch(c.name); terms.all { it in n } }
+        .take(limit)
+        .toList()
 
 /** Names pre-folded once per library so each keystroke is a quick scan. */
 class SearchIndex(private val items: List<Stream>) {

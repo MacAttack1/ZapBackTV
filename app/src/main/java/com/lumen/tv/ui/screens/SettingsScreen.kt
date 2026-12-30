@@ -103,6 +103,7 @@ import coil.compose.AsyncImage
 import com.lumen.tv.BuildConfig
 import com.lumen.tv.data.Catalog
 import com.lumen.tv.data.Kind
+import com.lumen.tv.data.LibState
 import com.lumen.tv.data.Settings
 import com.lumen.tv.data.Source
 import com.lumen.tv.data.SourceType
@@ -794,6 +795,7 @@ private fun AboutPage(vm: AppViewModel) {
             if (isTv) showQr = true else openLink(context, IssueReport.problemUrl()) { showQr = true }
         }
     }
+    LibraryDetails(vm)
     if (showQr) AlertDialog(
         onDismissRequest = { showQr = false },
         containerColor = Hue.Surface2,
@@ -1142,4 +1144,32 @@ fun PinDialog(title: String, onDismiss: () -> Unit, onSubmit: (String) -> Unit) 
         confirmButton = { LumenButton("OK", onClick = { if (pin.length == 4) onSubmit(pin) }, enabled = pin.length == 4) },
         dismissButton = { LumenButton("Cancel", onClick = onDismiss, primary = false) },
     )
+}
+
+/** What actually loaded on this device, and how much memory it has: compare two TVs side by side. */
+@Composable
+private fun LibraryDetails(vm: AppViewModel) {
+    val context = LocalContext.current
+    val lib by vm.library.collectAsStateWithLifecycle()
+    val state by vm.repo.state.collectAsStateWithLifecycle()
+    val epg by vm.repo.epg.collectAsStateWithLifecycle()
+    val raw = (state as? LibState.Ready)?.library
+    val memory = remember { deviceMemory(context) }
+    Group("Library details", footer = "If two TVs with the same playlist show different numbers here, one of them is missing something.") {
+        for ((k, label) in listOf(Kind.LIVE to "Channels", Kind.MOVIE to "Movies", Kind.SERIES to "Series")) {
+            val shown = lib?.streams(k)?.size ?: 0
+            val total = raw?.streams(k)?.size ?: 0
+            InfoLine(label, "$shown shown of $total · ${lib?.categories(k)?.size ?: 0} of ${raw?.categories(k)?.size ?: 0} categories")
+        }
+        InfoLine("TV guide", if (epg.isEmpty) "Not loaded" else "${epg.channelCount} channels" + if (epg.trimmed) " (shortened to fit memory)" else "")
+        InfoLine("Device", memory)
+    }
+}
+
+private fun deviceMemory(context: android.content.Context): String {
+    val am = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+    val info = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+    val rt = Runtime.getRuntime()
+    val gb = String.format(java.util.Locale.US, "%.1f", info.totalMem / 1_073_741_824.0)
+    return "$gb GB RAM · app limit ${rt.maxMemory() / 1_048_576} MB · in use ${(rt.totalMemory() - rt.freeMemory()) / 1_048_576} MB"
 }

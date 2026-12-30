@@ -1,5 +1,6 @@
 package com.lumen.tv.ui.screens
 
+import androidx.compose.runtime.LaunchedEffect
 import com.lumen.tv.ui.components.PinGuard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -121,6 +122,14 @@ fun rememberLiveFilter(vm: AppViewModel, lib: Library, query: String = ""): Live
     var regionRaw by rememberSaveable { mutableStateOf("") } // "" = not chosen yet → preferred country
     var genreName by rememberSaveable { mutableStateOf("") }
     var catId by rememberSaveable { mutableStateOf(Library.ALL) }
+    // Opened from search: show that category, whatever country or genre was picked before.
+    LaunchedEffect(vm.pendingCategory) {
+        val p = vm.pendingCategory ?: return@LaunchedEffect
+        if (p.first == Kind.LIVE) {
+            regionRaw = Catalog.ALL_REGIONS; genreName = ""; catId = p.second
+            vm.pendingCategory = null
+        }
+    }
 
     val regions = remember(catalog, settings.preferredRegion) { Catalog.regionsByWeight(catalog, settings.preferredRegion) }
     val hasUnsorted = remember(catalog) { catalog.any { it.region == null } }

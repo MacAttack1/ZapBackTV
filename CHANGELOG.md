@@ -2,6 +2,12 @@
 
 Each `## version` section becomes the release notes on GitHub and the "What's new" text in the app's update dialog.
 
+## 2.3.6
+
+- **Search finds categories**: typing "NBA" now shows categories like "NBA Package" as well as channels, movies and series. Choosing one opens it directly, even if the Live TV country or genre filter would have hidden it
+- **Library details** in Settings › About: how many channels, movies, series and categories loaded, the TV guide, and the device's memory, so you can compare two TVs side by side
+- If the movie or series list is too large for a device's memory, the app now says so instead of showing an empty list
+
 ## 2.3.5
 
 - **TV guide opens instantly**: the guide is saved after it's read, so it no longer re-reads the whole guide file (the "Reading TV guide…" bar) every time the app starts. It's only re-read when your provider's guide actually changes, or when you change which channels are visible or the time shift; checks every 12 hours happen quietly in the background
